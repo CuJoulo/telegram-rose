@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e0207" />
+  <title>для тебе 🌸</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-center: #240411;
+      --bg-mid: #110209;
+      --bg-edge: #060104;
+      --halo-inner: rgba(190, 14, 54, 0.28);
+      --halo-mid: rgba(110, 6, 32, 0.10);
+      --title-glow: rgba(235, 42, 92, 0.45);
+      --cursor-color: rgba(255, 130, 168, 0.82);
+      --secret-glow: rgba(255, 76, 132, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 52%, var(--bg-center) 0%, var(--bg-mid) 46%, var(--bg-edge) 100%);
+      color: rgba(255, 232, 240, 0.92);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+      transition: background 0.6s ease;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .halo {
+      position: fixed;
+      left: 50%;
+      top: 52%;
+      width: min(80vw, 480px);
+      height: min(80vw, 480px);
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, var(--halo-inner) 0%, var(--halo-mid) 48%, transparent 72%);
+      pointer-events: none;
+      filter: blur(30px);
+      animation: haloPulse 6.5s ease-in-out infinite;
+    }
+
+    @keyframes haloPulse {
+      0%, 100% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.97); }
+      50%      { opacity: 1.00; transform: translate(-50%, -50%) scale(1.06); }
+    }
+
+    /* Напис зверху з ефектом друку */
+    .header {
+      position: fixed;
+      top: max(22px, env(safe-area-inset-top, 22px));
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .title {
+      font-family: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, Menlo, Consolas, monospace;
+      font-size: clamp(17px, 4.2vw, 22px);
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: rgba(255, 234, 242, 0.92);
+      text-shadow: 0 0 18px var(--title-glow);
+      min-height: 1.4em;
+      display: flex;
+      align-items: center;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      background: var(--cursor-color);
+      border-radius: 1px;
+      margin-left: 3px;
+      animation: blink 1s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    /* Таємна фраза, яка проявляється, коли троянда розсипається в іскри */
+    .secret-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 12;
+      padding: 0 24px;
+    }
+
+    .secret-text {
+      font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Georgia, serif;
+      font-size: clamp(26px, 7.2vw, 40px);
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      text-align: center;
+      color: rgba(255, 240, 246, 0.96);
+      text-shadow:
+        0 0 22px var(--secret-glow),
+        0 0 48px var(--secret-glow);
+      opacity: 0;
+      transform: translateY(10px) scale(0.95);
+      will-change: opacity, transform;
+    }
+
+    /* Мінімалістичний вибір кольору троянди внизу екрана */
+    .palette-bar {
+      position: fixed;
+      left: 50%;
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(14, 8, 14, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 20;
+      opacity: 0.78;
+      transition: opacity 0.25s ease;
+    }
+
+    .palette-bar:hover,
+    .palette-bar:active {
+      opacity: 1;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      padding: 0;
+      outline: none;
+      position: relative;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.18);
+    }
+
+    .swatch.active {
+      transform: scale(1.24);
+      border-color: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 12px var(--sw-glow);
+    }
+  </style>
+</head>
+<body>
+  <div class="halo"></div>
+  <canvas id="stage"></canvas>
+
+  <header class="header">
+    <div class="title"><span id="typedTitle"></span><span class="cursor"></span></div>
+  </header>
+
+  <div class="secret-wrap">
+    <div class="secret-text" id="secretText"></div>
+  </div>
+
+  <nav class="palette-bar" id="paletteBar" aria-label="Вибір кольору троянди"></nav>
+
+  <script>
+    (() => {
+      // ================================================================
+      // 1. НАЛАШТУВАННЯ ТА ТЕМИ КОЛЬОРІВ
+      //    URL-параметри: ?title=...&secret=...&color=crimson|pink|white|violet|blue&word=...
+      // ================================================================
+      const params = new URLSearchParams(window.location.search);
+
+      const THEMES = {
+        crimson: {
+          name: "Рубінова",
+          dot: "radial-gradient(circle at 35% 30%, #ff6b98, #c9123c 65%, #4a0418)",
+          dotGlow: "rgba(255, 68, 120, 0.85)",
+          tgHeader: "#100208",
+          bgCenter: "#240411",
+          bgMid: "#110209",
+          bgEdge: "#060104",
+          haloInner: "rgba(190, 14, 54, 0.28)",
+          haloMid: "rgba(110, 6, 32, 0.10)",
+          titleGlow: "rgba(235, 42, 92, 0.45)",
+          cursor: "rgba(255, 130, 168, 0.82)",
+          secretGlow: "rgba(255, 76, 132, 0.58)",
+          bokeh0: [255, 92, 146],
+          bokeh1: [195, 28, 84],
+          spark: [255, 175, 205],
+          // Палітра пелюсток: тінь -> глибокий тон -> основний -> яскравий + шовковий блік
+          c0: [36, 2, 12],
+          c1: [118, 7, 28],
+          c2: [218, 22, 58],
+          c3: [255, 68, 108],
+          spec: [255, 205, 222],
+          core0: [245, 160, 32],
+          core1: [255, 224, 96],
+        },
+        pink: {
+          name: "Ніжно-рожева",
+          dot: "radial-gradient(circle at 35% 30%, #ffd2e6, #f25ca2 62%, #68123c)",
+          dotGlow: "rgba(255, 130, 192, 0.85)",
+          tgHeader: "#160410",
+          bgCenter: "#2a071d",
+          bgMid: "#14040e",
+          bgEdge: "#070206",
+          haloInner: "rgba(240, 74, 154, 0.28)",
+          haloMid: "rgba(140, 26, 86, 0.10)",
+          titleGlow: "rgba(255, 118, 184, 0.48)",
+          cursor: "rgba(255, 170, 212, 0.85)",
+          secretGlow: "rgba(255, 128, 192, 0.60)",
+          bokeh0: [255, 150, 204],
+          bokeh1: [220, 68, 148],
+          spark: [255, 205, 232],
+          c0: [44, 6, 24],
+          c1: [138, 22, 74],
+          c2: [232, 66, 138],
+          c3: [255, 136, 188],
+          spec: [255, 228, 242],
+          core0: [250, 182, 68],
+          core1: [255, 234, 142],
+        },
+        white: {
+          name: "Перламутрова",
+          dot: "radial-gradient(circle at 35% 30%, #ffffff, #d9d6e8 64%, #5d5870)",
+          dotGlow: "rgba(235, 232, 255, 0.85)",
+          tgHeader: "#0b0d14",
+          bgCenter: "#191c2b",
+          bgMid: "#0d0f18",
+          bgEdge: "#05060a",
+          haloInner: "rgba(210, 216, 255, 0.22)",
+          haloMid: "rgba(120, 126, 172, 0.09)",
+          titleGlow: "rgba(225, 230, 255, 0.45)",
+          cursor: "rgba(235, 238, 255, 0.82)",
+          secretGlow: "rgba(225, 230, 255, 0.56)",
+          bokeh0: [236, 238, 255],
+          bokeh1: [164, 170, 214],
+          spark: [246, 246, 255],
+          c0: [28, 30, 44],
+          c1: [94, 96, 120],
+          c2: [192, 192, 212],
+          c3: [244, 240, 248],
+          spec: [255, 252, 255],
+          core0: [248, 192, 72],
+          core1: [255, 238, 152],
+        },
+        violet: {
+          name: "Аметистова",
+          dot: "radial-gradient(circle at 35% 30%, #e6b3ff, #9b38ee 64%, #310a5c)",
+          dotGlow: "rgba(196, 112, 255, 0.88)",
+          tgHeader: "#0e0418",
+          bgCenter: "#1f0836",
+          bgMid: "#0f041b",
+          bgEdge: "#06020a",
+          haloInner: "rgba(162, 54, 245, 0.28)",
+          haloMid: "rgba(86, 20, 154, 0.11)",
+          titleGlow: "rgba(198, 108, 255, 0.48)",
+          cursor: "rgba(218, 154, 255, 0.85)",
+          secretGlow: "rgba(196, 104, 255, 0.60)",
+          bokeh0: [216, 134, 255],
+          bokeh1: [148, 44, 224],
+          spark: [236, 190, 255],
+          c0: [28, 6, 48],
+          c1: [92, 20, 148],
+          c2: [168, 52, 236],
+          c3: [216, 112, 255],
+          spec: [246, 214, 255],
+          core0: [250, 178, 56],
+          core1: [255, 232, 132],
+        },
+        blue: {
+          name: "Сапфірова",
+          dot: "radial-gradient(circle at 35% 30%, #a8e2ff, #2678f2 64%, #081e54)",
+          dotGlow: "rgba(86, 178, 255, 0.88)",
+          tgHeader: "#040b18",
+          bgCenter: "#081c3a",
+          bgMid: "#050f22",
+          bgEdge: "#02050c",
+          haloInner: "rgba(40, 132, 255, 0.28)",
+          haloMid: "rgba(16, 62, 156, 0.11)",
+          titleGlow: "rgba(92, 178, 255, 0.48)",
+          cursor: "rgba(148, 212, 255, 0.85)",
+          secretGlow: "rgba(88, 178, 255, 0.60)",
+          bokeh0: [128, 206, 255],
+          bokeh1: [42, 118, 236],
+          spark: [188, 232, 255],
+          c0: [6, 18, 48],
+          c1: [18, 64, 152],
+          c2: [44, 132, 242],
+          c3: [108, 194, 255],
+          spec: [214, 242, 255],
+          core0: [248, 192, 68],
+          core1: [255, 238, 150],
+        },
+      };
+
+      const tg = window.Telegram && window.Telegram.WebApp;
+      let startParam = "";
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          tg.disableVerticalSwipes?.();
+          startParam = tg.initDataUnsafe?.start_param || "";
+        } catch (_) {}
+      }
+
+      const customWordParam = (params.get("word") || "").toLowerCase().replace(/\s+/g, "");
+      const initialColorKey = THEMES[params.get("color")] ? params.get("color") : "crimson";
+
+      const CONFIG = {
+        title: params.get("title") || "для тебе:",
+        secret: params.get("secret") || "Люблю тебе 😘",
+        customWord: customWordParam,
+        cycleDuration: 18.0,
+        bloomStart: 0.35,
+        bloomEnd: 5.5,
+        dissolveStart: 11.4,
+        dissolveEnd: 16.2,
+        secretStart: 12.1,
+        secretEnd: 17.2,
+      };
+
+      if (startParam && !params.get("title")) {
+        try {
+          const decoded = decodeURIComponent(startParam).replace(/_/g, " ");
+          if (decoded.length > 0 && decoded.length <= 32) {
+            CONFIG.title = `для ${decoded}:`;
+          }
+        } catch (_) {}
+      }
+
+      const secretTextEl = document.getElementById("secretText");
+      secretTextEl.textContent = CONFIG.secret;
+
+      let activeThemeKey = initialColorKey;
+      let activeTheme = THEMES[activeThemeKey];
+
+      // Створення кнопок вибору кольору
+      const paletteBar = document.getElementById("paletteBar");
+      const swatchEls = {};
+
+      function applyTheme(key, withHaptic = false) {
+        if (!THEMES[key]) return;
+        activeThemeKey = key;
+        activeTheme = THEMES[key];
+
+        const root = document.documentElement.style;
+        root.setProperty("--bg-center", activeTheme.bgCenter);
+        root.setProperty("--bg-mid", activeTheme.bgMid);
+        root.setProperty("--bg-edge", activeTheme.bgEdge);
+        root.setProperty("--halo-inner", activeTheme.haloInner);
+        root.setProperty("--halo-mid", activeTheme.haloMid);
+        root.setProperty("--title-glow", activeTheme.titleGlow);
+        root.setProperty("--cursor-color", activeTheme.cursor);
+        root.setProperty("--secret-glow", activeTheme.secretGlow);
+
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute("content", activeTheme.tgHeader);
+        try {
+          tg?.setHeaderColor?.(activeTheme.tgHeader);
+          tg?.setBackgroundColor?.(activeTheme.tgHeader);
+          if (withHaptic) tg?.HapticFeedback?.selectionChanged?.();
+        } catch (_) {}
+
+        Object.entries(swatchEls).forEach(([k, btn]) => {
+          btn.classList.toggle("active", k === key);
+        });
+      }
+
+      Object.entries(THEMES).forEach(([key, theme]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch";
+        btn.title = theme.name;
+        btn.setAttribute("aria-label", theme.name);
+        btn.style.background = theme.dot;
+        btn.style.setProperty("--sw-glow", theme.dotGlow);
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          applyTheme(key, true);
+        });
+        paletteBar.appendChild(btn);
+        swatchEls[key] = btn;
+      });
+      applyTheme(initialColorKey, false);
+
+      // Художня шкала символів
+      const SHADE_RAMP = Array.from("·.:;,-~=+*rvoaeuxzm%&#@");
+      const RAMP_LEN = SHADE_RAMP.length;
+      const SPARK_CHARS = ["·", "*", "✧", "✦", "+", "~"];
+      const CUSTOM_CHARS = CONFIG.customWord ? Array.from(CONFIG.customWord) : null;
+
+      // ================================================================
+      // 2. ЕФЕКТ ДРУКУ ЗАГОЛОВКА ТА ПЛАВНА ПОЯВА ТАЄМНОЇ ФРАЗИ
+      // ================================================================
+      const typedTitleEl = document.getElementById("typedTitle");
+      const titleChars = Array.from(CONFIG.title);
+
+      function updateTitle(elapsed) {
+        const count = Math.min(titleChars.length, Math.floor(Math.max(0, elapsed - 0.2) / 0.11));
+        const str = titleChars.slice(0, count).join("");
+        if (typedTitleEl.textContent !== str) {
+          typedTitleEl.textContent = str;
+        }
+      }
+
+      function updateSecretPhrase(cycleT) {
+        if (cycleT < CONFIG.secretStart || cycleT > CONFIG.secretEnd) {
+          if (secretTextEl.style.opacity !== "0") {
+            secretTextEl.style.opacity = "0";
+          }
+          return;
+        }
+        const fadeInDur = 1.25;
+        const fadeOutDur = 1.1;
+        const tIn = clamp((cycleT - CONFIG.secretStart) / fadeInDur, 0, 1);
+        const tOut = clamp((CONFIG.secretEnd - cycleT) / fadeOutDur, 0, 1);
+        const alpha = easeInOutSine(Math.min(tIn, tOut));
+        const lift = (1 - easeOutCubic(tIn)) * 12 - (1 - tOut) * 6;
+        const scale = 0.94 + 0.06 * easeOutCubic(tIn);
+
+        secretTextEl.style.opacity = alpha.toFixed(3);
+        secretTextEl.style.transform = `translate3d(0, ${lift.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+      }
+
+      // ================================================================
+      // 3. CANVAS, ДРІБНА СІТКА СИМВОЛІВ, ГІРОСКОП ТА ІНТЕРАКТИВНІСТЬ
+      // ================================================================
+      const canvas = document.getElementById("stage");
+      const ctx = canvas.getContext("2d", { alpha: true });
+
+      const roseCanvas = document.createElement("canvas");
+      const roseCtx = roseCanvas.getContext("2d");
+
+      const glowMid = document.createElement("canvas");
+      const glowMidCtx = glowMid.getContext("2d");
+      const glowWide = document.createElement("canvas");
+      const glowWideCtx = glowWide.getContext("2d");
+
+      let W = 0, H = 0, DPR = 1;
+      let cellW = 4.2, cellH = 5.4;
+      let cols = 0, rows = 0;
+
+      let zBuf = new Float32Array(0);
+      let idBuf = new Uint16Array(0);
+      let lumBuf = new Float32Array(0);
+      let specBuf = new Float32Array(0);
+      let uBuf = new Float32Array(0);
+      let vBuf = new Float32Array(0);
+      let layerBuf = new Float32Array(0);
+
+      const bokeh = [];
+      function initBokeh() {
+        bokeh.length = 0;
+        for (let i = 0; i < 10; i++) {
+          bokeh.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            rx: 7 + Math.random() * 13,
+            ry: 4.5 + Math.random() * 8,
+            rot: Math.random() * Math.PI,
+            vx: (Math.random() - 0.4) * 6,
+            vy: -2 - Math.random() * 5,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.10 + Math.random() * 0.18,
+          });
+        }
+      }
+
+      const tapSparks = [];
+      function spawnTapSparks(x, y) {
+        const [sr, sg, sb] = activeTheme.spark;
+        for (let i = 0; i < 18; i++) {
+          const ang = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.35;
+          const spd = 24 + Math.random() * 68;
+          tapSparks.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 12,
+            life: 1.0,
+            decay: 0.9 + Math.random() * 0.7,
+            r: sr, g: sg, b: sb,
+            ch: SPARK_CHARS[(Math.random() * SPARK_CHARS.length) | 0],
+            size: Math.max(8, cellH * 1.4),
+          });
+        }
+        try { tg?.HapticFeedback?.impactOccurred("light"); } catch (_) {}
+      }
+
+      // Нахил від миші/дотику + ГІРОСКОП телефону (DeviceOrientation)
+      let ptrTiltX = 0, ptrTiltY = 0;
+      let gyroTiltX = 0, gyroTiltY = 0;
+      let gyroActive = false;
+      let gyroBaseBeta = null;
+      let smoothTiltX = 0, smoothTiltY = 0;
+
+      function onDeviceOrientation(e) {
+        if (e.beta == null || e.gamma == null) return;
+        gyroActive = true;
+        if (gyroBaseBeta === null) {
+          // Калібруємо відносно природного кута, під яким людина тримає телефон
+          gyroBaseBeta = clamp(e.beta, 15, 75);
+        }
+        const dGamma = clamp(e.gamma, -40, 40) / 40;
+        const dBeta = clamp(e.beta - gyroBaseBeta, -35, 35) / 35;
+        gyroTiltY = dGamma * 0.46;
+        gyroTiltX = dBeta * 0.28;
+      }
+
+      let gyroInitialized = false;
+      function initGyroscope(fromUserGesture) {
+        if (gyroInitialized || typeof window.DeviceOrientationEvent === "undefined") return;
+        if (typeof DeviceOrientationEvent.requestPermission === "function") {
+          // iOS 13+ вимагає виклику після першого торкання екрана
+          if (!fromUserGesture) return;
+          gyroInitialized = true;
+          DeviceOrientationEvent.requestPermission()
+            .then((state) => {
+              if (state === "granted") {
+                window.addEventListener("deviceorientation", onDeviceOrientation, true);
+              }
+            })
+            .catch(() => {});
+        } else {
+          // Android / стандартні браузери працюють одразу
+          gyroInitialized = true;
+          window.addEventListener("deviceorientation", onDeviceOrientation, true);
+        }
+      }
+      initGyroscope(false);
+
+      function updatePointer(clientX, clientY) {
+        const nx = (clientX / Math.max(1, W)) * 2 - 1;
+        const ny = (clientY / Math.max(1, H)) * 2 - 1;
+        ptrTiltY = nx * 0.28;
+        ptrTiltX = ny * 0.16;
+      }
+
+      window.addEventListener("pointermove", (e) => updatePointer(e.clientX, e.clientY), { passive: true });
+      window.addEventListener("pointerdown", (e) => {
+        initGyroscope(true);
+        if (e.target.closest(".palette-bar")) return;
+        updatePointer(e.clientX, e.clientY);
+        spawnTapSparks(e.clientX, e.clientY);
+      }, { passive: true });
+      window.addEventListener("pointerleave", () => {
+        ptrTiltX = 0;
+        ptrTiltY = 0;
+      }, { passive: true });
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        canvas.style.width = W + "px";
+        canvas.style.height = H + "px";
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        roseCanvas.width = Math.round(W * DPR);
+        roseCanvas.height = Math.round(H * DPR);
+        roseCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        glowMid.width = Math.max(64, Math.round(W * 0.30));
+        glowMid.height = Math.max(64, Math.round(H * 0.30));
+        glowWide.width = Math.max(48, Math.round(W * 0.14));
+        glowWide.height = Math.max(48, Math.round(H * 0.14));
+
+        const minDim = Math.min(W, H);
+        cellW = Math.max(3.6, Math.min(4.7, minDim / 150));
+        cellH = cellW * 1.24;
+        cols = Math.ceil(W / cellW);
+        rows = Math.ceil(H / cellH);
+
+        const total = cols * rows;
+        zBuf = new Float32Array(total);
+        idBuf = new Uint16Array(total);
+        lumBuf = new Float32Array(total);
+        specBuf = new Float32Array(total);
+        uBuf = new Float32Array(total);
+        vBuf = new Float32Array(total);
+        layerBuf = new Float32Array(total);
+
+        initBokeh();
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      // ================================================================
+      // 4. ЖИВА ГЕОМЕТРІЯ 3D-ТРОЯНДИ
+      // ================================================================
+      const LAYERS = [
+        { count: 3, baseR: 0.02, len: 0.42, yOff:  0.22, open0: 0.10, open1: 0.30, curl: 0.12, arc: 1.05, twist: 0.42 },
+        { count: 4, baseR: 0.05, len: 0.58, yOff:  0.17, open0: 0.16, open1: 0.48, curl: 0.20, arc: 0.94, twist: 0.34 },
+        { count: 5, baseR: 0.09, len: 0.78, yOff:  0.10, open0: 0.23, open1: 0.68, curl: 0.30, arc: 0.84, twist: 0.24 },
+        { count: 6, baseR: 0.14, len: 1.02, yOff:  0.02, open0: 0.31, open1: 0.90, curl: 0.42, arc: 0.76, twist: 0.14 },
+        { count: 6, baseR: 0.19, len: 1.28, yOff: -0.09, open0: 0.40, open1: 1.14, curl: 0.58, arc: 0.72, twist: 0.06 },
+      ];
+
+      const PETAL_META = LAYERS.map((L, li) => {
+        const list = [];
+        for (let i = 0; i < L.count; i++) {
+          const seed = li * 31.7 + i * 19.3 + 4.2;
+          list.push({
+            seed,
+            jitter: Math.sin(seed) * 0.14,
+            lenVar: 0.90 + 0.20 * (0.5 + 0.5 * Math.cos(seed * 1.7)),
+            tiltVar: Math.sin(seed * 2.3) * 0.08,
+            curlVar: 0.82 + 0.36 * (0.5 + 0.5 * Math.sin(seed * 2.9)),
+            wavePhase: seed * 1.3,
+          });
+        }
+        return list;
+      });
+
+      const NU = 13;
+      const NV = 12;
+      const NVERTS = NU * NV;
+
+      const vPx = new Float32Array(NVERTS);
+      const vPy = new Float32Array(NVERTS);
+      const vPz = new Float32Array(NVERTS);
+      const vSx = new Float32Array(NVERTS);
+      const vSy = new Float32Array(NVERTS);
+      const vDepth = new Float32Array(NVERTS);
+      const vLum = new Float32Array(NVERTS);
+      const vSpec = new Float32Array(NVERTS);
+      const vU = new Float32Array(NVERTS);
+      const vV = new Float32Array(NVERTS);
+
+      const LX2 = 0.52, LY2 = -0.35, LZ2 = 0.78;
+
+      function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+      function mix(a, b, t) { return a + (b - a) * t; }
+      function easeOutCubic(t) { const f = 1 - clamp(t, 0, 1); return 1 - f * f * f; }
+      function easeInOutSine(t) { return -(Math.cos(Math.PI * clamp(t, 0, 1)) - 1) / 2; }
+
+      function rosePalette(lum, spec, isCore) {
+        const T = activeTheme;
+        if (isCore) {
+          const s = clamp(lum, 0, 1);
+          return [
+            Math.round(mix(T.core0[0], T.core1[0], s)),
+            Math.round(mix(T.core0[1], T.core1[1], s)),
+            Math.round(mix(T.core0[2], T.core1[2], s)),
+          ];
+        }
+        const s = clamp(lum, 0, 1.0);
+        const sp = clamp(spec, 0, 1.0);
+
+        let r, g, b;
+        if (s < 0.30) {
+          const k = s / 0.30;
+          r = mix(T.c0[0], T.c1[0], k);
+          g = mix(T.c0[1], T.c1[1], k);
+          b = mix(T.c0[2], T.c1[2], k);
+        } else if (s < 0.68) {
+          const k = (s - 0.30) / 0.38;
+          r = mix(T.c1[0], T.c2[0], k);
+          g = mix(T.c1[1], T.c2[1], k);
+          b = mix(T.c1[2], T.c2[2], k);
+        } else {
+          const k = (s - 0.68) / 0.32;
+          r = mix(T.c2[0], T.c3[0], k);
+          g = mix(T.c2[1], T.c3[1], k);
+          b = mix(T.c2[2], T.c3[2], k);
+        }
+
+        if (sp > 0.02) {
+          r = mix(r, T.spec[0], sp * 0.85);
+          g = mix(g, T.spec[1], sp * 0.78);
+          b = mix(b, T.spec[2], sp * 0.75);
+        }
+
+        return [r | 0, g | 0, b | 0];
+      }
+
+      function pickChar(lum, spec, u, v, gx, gy, isCore) {
+        if (isCore) {
+          return lum > 0.76 ? "✦" : lum > 0.48 ? "*" : "·";
+        }
+        if (CUSTOM_CHARS) {
+          return CUSTOM_CHARS[(gx + gy * 2) % CUSTOM_CHARS.length];
+        }
+        const totalBright = clamp(lum * 0.84 + spec * 0.48, 0, 1);
+        const vein = Math.sin(v * 10.0) * 0.03 * u;
+        const grain = Math.sin(gx * 1.9 + gy * 2.7) * 0.025;
+        const t = clamp(totalBright + vein + grain, 0, 0.999);
+        return SHADE_RAMP[(t * RAMP_LEN) | 0];
+      }
+
+      // ================================================================
+      // 5. ТРИКУТНА РАСТЕРИЗАЦІЯ
+      // ================================================================
+      function rasterizeTriangle(i0, i1, i2, petalId, layerNorm) {
+        const x0 = vSx[i0], y0 = vSy[i0];
+        const x1 = vSx[i1], y1 = vSy[i1];
+        const x2 = vSx[i2], y2 = vSy[i2];
+
+        const area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+        if (Math.abs(area) < 1e-4) return;
+        const invArea = 1 / area;
+
+        const minX = Math.max(0, Math.floor(Math.min(x0, x1, x2)));
+        const maxX = Math.min(cols - 1, Math.ceil(Math.max(x0, x1, x2)));
+        const minY = Math.max(0, Math.floor(Math.min(y0, y1, y2)));
+        const maxY = Math.min(rows - 1, Math.ceil(Math.max(y0, y1, y2)));
+
+        const d0 = vDepth[i0], d1 = vDepth[i1], d2 = vDepth[i2];
+        const l0 = vLum[i0],   l1 = vLum[i1],   l2 = vLum[i2];
+        const sp0 = vSpec[i0], sp1 = vSpec[i1], sp2 = vSpec[i2];
+        const u0 = vU[i0],     u1 = vU[i1],     u2 = vU[i2];
+        const pv0 = vV[i0],    pv1 = vV[i1],    pv2 = vV[i2];
+
+        for (let gy = minY; gy <= maxY; gy++) {
+          const py = gy + 0.5;
+          const rowOff = gy * cols;
+          for (let gx = minX; gx <= maxX; gx++) {
+            const px = gx + 0.5;
+
+            const w0 = ((x1 - px) * (y2 - py) - (y1 - py) * (x2 - px)) * invArea;
+            if (w0 < -0.002) continue;
+            const w1 = ((x2 - px) * (y0 - py) - (y2 - py) * (x0 - px)) * invArea;
+            if (w1 < -0.002) continue;
+            const w2 = 1 - w0 - w1;
+            if (w2 < -0.002) continue;
+
+            const depth = w0 * d0 + w1 * d1 + w2 * d2;
+            const idx = rowOff + gx;
+            if (depth < zBuf[idx]) {
+              zBuf[idx] = depth;
+              idBuf[idx] = petalId;
+              lumBuf[idx] = w0 * l0 + w1 * l1 + w2 * l2;
+              specBuf[idx] = w0 * sp0 + w1 * sp1 + w2 * sp2;
+              uBuf[idx] = w0 * u0 + w1 * u1 + w2 * u2;
+              vBuf[idx] = w0 * pv0 + w1 * pv1 + w2 * pv2;
+              layerBuf[idx] = layerNorm;
+            }
+          }
+        }
+      }
+
+      // ================================================================
+      // 6. РЕНДЕР 3D-ТРОЯНДИ (з динамічним світлом від гіроскопа!)
+      // ================================================================
+      let bloomHapticDone = false;
+
+      function renderRose(cycleT, globalT) {
+        zBuf.fill(1e9);
+        idBuf.fill(0);
+
+        const rawBloom = clamp(
+          (cycleT - CONFIG.bloomStart) / (CONFIG.bloomEnd - CONFIG.bloomStart),
+          0,
+          1
+        );
+        const masterBloom = easeInOutSine(rawBloom);
+
+        if (masterBloom > 0.96 && !bloomHapticDone) {
+          bloomHapticDone = true;
+          try { tg?.HapticFeedback?.impactOccurred("soft"); } catch (_) {}
+        }
+
+        const introFade = easeOutCubic(clamp(cycleT / 0.85, 0, 1));
+        if (introFade <= 0.005) return 0;
+
+        const breathe = masterBloom > 0.85 ? Math.sin(globalT * 1.2) * 0.015 : 0;
+
+        const yaw = globalT * 0.24 + smoothTiltY;
+        const pitch = 1.18 + Math.sin(globalT * 0.40) * 0.045 + smoothTiltX;
+
+        const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+        const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+        // При нахилі телефона / миші світловий відблиск теж м'яко ковзає по оксамиту пелюсток
+        let lx = -0.56 + smoothTiltY * 0.45;
+        let ly = 0.52 - smoothTiltX * 0.45;
+        let lz = 0.64;
+        const lNorm = Math.hypot(lx, ly, lz) || 1;
+        lx /= lNorm; ly /= lNorm; lz /= lNorm;
+
+        const centerX = W * 0.5;
+        const centerY = H * 0.51;
+        const maxRadiusPx = Math.min(W * 0.40, (H - 120) * 0.42);
+        const roseScale = (maxRadiusPx / 1.62) * (0.42 + 0.58 * easeOutCubic(rawBloom));
+        const camDist = 5.6;
+
+        let petalGlobalId = 0;
+        const numLayers = LAYERS.length;
+
+        for (let li = 0; li < numLayers; li++) {
+          const L = LAYERS[li];
+          const layerNorm = li / (numLayers - 1);
+
+          const delay = (1 - layerNorm) * 0.26;
+          const b = clamp(
+            easeOutCubic((masterBloom - delay) / (1 - delay)) + breathe * (0.35 + 0.65 * layerNorm),
+            0,
+            1.04
+          );
+
+          for (let pi = 0; pi < L.count; pi++) {
+            petalGlobalId++;
+            const meta = PETAL_META[li][pi];
+            const phi0 = (pi / L.count) * Math.PI * 2 + li * 2.39996323 + meta.jitter;
+            const petalLen = L.len * meta.lenVar * (0.56 + 0.44 * b);
+            const openTilt = mix(L.open0, L.open1, b) + meta.tiltVar;
+            const sinT = Math.sin(openTilt);
+            const cosT = Math.cos(openTilt);
+            const curlAmt = L.curl * meta.curlVar * b;
+
+            for (let iu = 0; iu < NU; iu++) {
+              const u = iu / (NU - 1);
+              const widthU = 0.26 + 0.74 * Math.pow(u, 0.50);
+              const sinPiU = Math.sin(Math.PI * u);
+
+              const lipT = u > 0.56 ? (u - 0.56) / 0.44 : 0;
+              const lip = lipT * lipT;
+
+              for (let iv = 0; iv < NV; iv++) {
+                const v = (iv / (NV - 1)) * 2 - 1;
+                const v2 = v * v;
+
+                const quillPoint = 1.0 + 0.055 * Math.exp(-v2 * 10) * u * layerNorm * b;
+                const topArch = Math.pow(Math.max(0.06, 1 - 0.78 * v2), 0.36) * quillPoint;
+                const uEff = u * topArch;
+
+                const swirl = L.twist * u * (1.2 - 0.4 * b);
+                const phi = phi0 + v * L.arc * widthU + swirl;
+
+                const rAlong = petalLen * sinT * Math.pow(uEff, 0.88);
+                const yAlong = petalLen * cosT * Math.pow(uEff, 0.85);
+
+                const lipProfile = lip * (0.45 + 0.55 * Math.exp(-v2 * 2.5));
+                const lipR = curlAmt * lipProfile * 0.82;
+                const lipY = -curlAmt * lipProfile * 0.72;
+
+                const cup = -0.14 * petalLen * (1 - v2) * sinPiU * (1.0 - 0.18 * b);
+                const imbricate = 0.088 * v * Math.pow(u, 0.55) * (0.45 + 0.55 * layerNorm);
+                const wave = 0.028 * petalLen * u * u * Math.sin(v * 3.1 + meta.wavePhase);
+
+                const r = Math.max(0.01, L.baseR + rAlong + lipR + cup + imbricate);
+                const y = L.yOff - 0.18 + yAlong + lipY + wave;
+
+                const idx = iu * NV + iv;
+                vPx[idx] = r * Math.cos(phi);
+                vPy[idx] = y;
+                vPz[idx] = r * Math.sin(phi);
+                vU[idx] = u;
+                vV[idx] = v;
+              }
+            }
+
+            for (let iu = 0; iu < NU; iu++) {
+              const u = iu / (NU - 1);
+              const iu0 = iu > 0 ? iu - 1 : iu;
+              const iu1 = iu < NU - 1 ? iu + 1 : iu;
+
+              for (let iv = 0; iv < NV; iv++) {
+                const iv0 = iv > 0 ? iv - 1 : iv;
+                const iv1 = iv < NV - 1 ? iv + 1 : iv;
+
+                const idx = iu * NV + iv;
+                const px = vPx[idx], py = vPy[idx], pz = vPz[idx];
+
+                const iU0 = iu0 * NV + iv, iU1 = iu1 * NV + iv;
+                const iV0 = iu * NV + iv0, iV1 = iu * NV + iv1;
+
+                const ux = vPx[iU1] - vPx[iU0];
+                const uy = vPy[iU1] - vPy[iU0];
+                const uz = vPz[iU1] - vPz[iU0];
+
+                const vx = vPx[iV1] - vPx[iV0];
+                const vy = vPy[iV1] - vPy[iV0];
+                const vz = vPz[iV1] - vPz[iV0];
+
+                let nx = uy * vz - uz * vy;
+                let ny = uz * vx - ux * vz;
+                let nz = ux * vy - uy * vx;
+                const nLen = Math.hypot(nx, ny, nz) || 1;
+                nx /= nLen; ny /= nLen; nz /= nLen;
+
+                const rx1 = px * cosY - pz * sinY;
+                const rz1 = px * sinY + pz * cosY;
+                const ry2 = py * cosP - rz1 * sinP;
+                const rz2 = py * sinP + rz1 * cosP;
+
+                const depth = camDist - rz2;
+                const persp = camDist / Math.max(0.5, depth);
+                vSx[idx] = (centerX + rx1 * roseScale * persp) / cellW;
+                vSy[idx] = (centerY - ry2 * roseScale * persp) / cellH;
+                vDepth[idx] = depth;
+
+                const nrx1 = nx * cosY - nz * sinY;
+                const nrz1 = nx * sinY + nz * cosY;
+                let nry2 = ny * cosP - nrz1 * sinP;
+                let nrz2 = ny * sinP + nrz1 * cosP;
+                let nrx2 = nrx1;
+
+                if (nrz2 < 0) {
+                  nrx2 = -nrx2; nry2 = -nry2; nrz2 = -nrz2;
+                }
+
+                const diff1 = Math.max(0, nrx2 * lx + nry2 * ly + nrz2 * lz);
+                const diff2 = Math.max(0, nrx2 * LX2 + nry2 * LY2 + nrz2 * LZ2) * 0.28;
+                const fresnel = Math.pow(1 - Math.min(1, Math.abs(nrz2)), 2.6);
+
+                const depthAO = Math.pow(u, 1.05) * (0.48 + 0.52 * layerNorm);
+                const rollShade = u > 0.88 ? 1.0 - ((u - 0.88) / 0.12) * 0.20 : 1.0;
+
+                const lum = (0.06 + 0.78 * diff1 + diff2) * (0.14 + 0.86 * depthAO) * rollShade;
+
+                const crestBand = Math.exp(-Math.pow((u - 0.86) / 0.16, 2));
+                const spec = clamp(
+                  (fresnel * 0.65 + crestBand * 0.45) * (0.25 + 0.95 * diff1) * Math.pow(u, 1.3),
+                  0,
+                  1
+                );
+
+                vLum[idx] = clamp(lum, 0.03, 1.0);
+                vSpec[idx] = spec;
+              }
+            }
+
+            for (let iu = 0; iu < NU - 1; iu++) {
+              for (let iv = 0; iv < NV - 1; iv++) {
+                const a = iu * NV + iv;
+                const bIdx = a + 1;
+                const c = a + NV;
+                const d = c + 1;
+                rasterizeTriangle(a, bIdx, d, petalGlobalId, layerNorm);
+                rasterizeTriangle(a, d, c, petalGlobalId, layerNorm);
+              }
+            }
+          }
+        }
+
+        // М'які градієнтні тіні у складках між пелюстками
+        const total = cols * rows;
+        const aoBuf = new Float32Array(total);
+        const rimBuf = new Float32Array(total);
+
+        for (let gy = 3; gy < rows - 3; gy++) {
+          const rowOff = gy * cols;
+          for (let gx = 3; gx < cols - 3; gx++) {
+            const idx = rowOff + gx;
+            const myId = idBuf[idx];
+            if (myId === 0) continue;
+
+            const myZ = zBuf[idx];
+            let occ = 0;
+            let frontEdge = 0;
+
+            for (let r = 1; r <= 3; r++) {
+              const weight = r === 1 ? 0.45 : r === 2 ? 0.25 : 0.12;
+              const offs = [idx - r, idx + r, idx - cols * r, idx + cols * r];
+              for (let k = 0; k < 4; k++) {
+                const ni = offs[k];
+                const nid = idBuf[ni];
+                if (nid === 0 || nid === myId) continue;
+                const dz = myZ - zBuf[ni];
+                if (dz > 0.025) {
+                  occ += weight;
+                } else if (r === 1 && dz < -0.025) {
+                  frontEdge = 1;
+                }
+              }
+            }
+
+            aoBuf[idx] = Math.min(0.68, occ);
+            if (frontEdge > 0 && uBuf[idx] > 0.55) {
+              rimBuf[idx] = 0.28 * uBuf[idx];
+            }
+          }
+        }
+
+        for (let idx = 0; idx < total; idx++) {
+          if (idBuf[idx] === 0) continue;
+          const shadowMult = 1.0 - aoBuf[idx];
+          lumBuf[idx] *= shadowMult;
+          specBuf[idx] *= shadowMult * shadowMult;
+
+          if (rimBuf[idx] > 0) {
+            const lit = clamp(lumBuf[idx] * 1.4, 0.15, 1.0);
+            specBuf[idx] = Math.min(0.95, specBuf[idx] + rimBuf[idx] * lit);
+            lumBuf[idx] = Math.min(1.0, lumBuf[idx] + rimBuf[idx] * 0.35 * lit);
+          }
+        }
+
+        // Теплий золотий вогник у глибині спіралі
+        if (masterBloom > 0.25) {
+          const coreSx = centerX / cellW;
+          const coreSy = (centerY - (0.04 * cosP) * roseScale) / cellH;
+          const cgx = Math.round(coreSx);
+          const cgy = Math.round(coreSy);
+          const shimmer = 0.80 + 0.20 * Math.sin(globalT * 3.4);
+          const corePts = [
+            [-1, 0, 0.72], [0, 0, 1.0], [1, 0, 0.72],
+            [0, -1, 0.50], [0, 1, 0.44],
+          ];
+          for (let k = 0; k < corePts.length; k++) {
+            const gx = cgx + corePts[k][0];
+            const gy = cgy + corePts[k][1];
+            if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+              const idx = gy * cols + gx;
+              idBuf[idx] = 65000;
+              lumBuf[idx] = corePts[k][2] * shimmer;
+              specBuf[idx] = 0;
+            }
+          }
+        }
+
+        return introFade;
+      }
+
+      // ================================================================
+      // 7. РОЗЧИНЕННЯ В МЕРЕХТЛИВІ ІСКРИ
+      // ================================================================
+      let particles = [];
+      let dissolvedCaptured = false;
+
+      function captureRoseParticles() {
+        particles = [];
+        const total = cols * rows;
+        let minX = W, maxX = 0, activeCount = 0;
+
+        for (let idx = 0; idx < total; idx++) {
+          if (idBuf[idx] !== 0) {
+            activeCount++;
+            const x = (idx % cols) * cellW;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+          }
+        }
+
+        const span = Math.max(1, maxX - minX);
+        const keepProb = activeCount > 3500 ? 3500 / activeCount : 1;
+
+        for (let idx = 0; idx < total; idx++) {
+          const id = idBuf[idx];
+          if (id === 0) continue;
+          if (keepProb < 1 && Math.random() > keepProb) continue;
+
+          const gx = idx % cols;
+          const gy = (idx / cols) | 0;
+          const px = gx * cellW + cellW * 0.5;
+          const py = gy * cellH + cellH * 0.5;
+
+          const isCore = id === 65000;
+          const lum = lumBuf[idx];
+          const spec = specBuf[idx];
+
+          const rightness = (px - minX) / span;
+          const delay = (1 - rightness) * 1.15 + Math.random() * 0.45;
+          const isStar = Math.random() < 0.22;
+
+          particles.push({
+            x: px,
+            y: py,
+            vx: 14 + Math.random() * 34 + rightness * 22,
+            vy: (Math.random() - 0.55) * 26,
+            ax: 42 + Math.random() * 54,
+            lum, spec, isCore,
+            ch: isStar
+              ? SPARK_CHARS[(Math.random() * SPARK_CHARS.length) | 0]
+              : pickChar(lum, spec, uBuf[idx], vBuf[idx], gx, gy, isCore),
+            phase: Math.random() * Math.PI * 2,
+            delay,
+            life: 1.0,
+            fadeRate: 0.34 + Math.random() * 0.28,
+            sparkle: isStar || Math.random() < 0.22,
+          });
+        }
+      }
+
+      // ================================================================
+      // 8. ВІДМАЛЬОВКА КАДРУ
+      // ================================================================
+      function drawBokeh(dt, globalT) {
+        const [r0, g0, b0] = activeTheme.bokeh0;
+        const [r1, g1, b1] = activeTheme.bokeh1;
+        for (let i = 0; i < bokeh.length; i++) {
+          const b = bokeh[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y < -30) { b.y = H + 30; b.x = Math.random() * W; }
+          if (b.x < -30) b.x = W + 30;
+          if (b.x > W + 30) b.x = -30;
+
+          const pulse = 0.72 + 0.28 * Math.sin(globalT * 1.4 + b.phase);
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.rot);
+          ctx.scale(1, b.ry / b.rx);
+          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, b.rx * 2.2);
+          grad.addColorStop(0, `rgba(${r0},${g0},${b0},${(b.alpha * pulse).toFixed(3)})`);
+          grad.addColorStop(0.55, `rgba(${r1},${g1},${b1},${(b.alpha * pulse * 0.45).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${r1},${g1},${b1},0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.rx * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawRoseFromBuffer(introFade) {
+        roseCtx.clearRect(0, 0, W, H);
+        const fontSize = Math.max(5.0, cellH * 1.18);
+        roseCtx.font = `700 ${fontSize.toFixed(1)}px "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace`;
+        roseCtx.textAlign = "center";
+        roseCtx.textBaseline = "middle";
+
+        const total = cols * rows;
+        for (let idx = 0; idx < total; idx++) {
+          const id = idBuf[idx];
+          if (id === 0) continue;
+
+          const gx = idx % cols;
+          const gy = (idx / cols) | 0;
+          const x = gx * cellW + cellW * 0.5;
+          const y = gy * cellH + cellH * 0.5;
+
+          const isCore = id === 65000;
+          const lum = lumBuf[idx];
+          const spec = specBuf[idx];
+          const [r, g, b] = rosePalette(lum, spec, isCore);
+
+          const alpha = introFade * (isCore ? 1.0 : clamp(0.45 + 0.55 * lum + spec * 0.25, 0.35, 1.0));
+          roseCtx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+          const ch = pickChar(lum, spec, uBuf[idx], vBuf[idx], gx, gy, isCore);
+          roseCtx.fillText(ch, x, y);
+        }
+      }
+
+      function drawDissolveParticles(dt, dissolveElapsed, globalT) {
+        roseCtx.clearRect(0, 0, W, H);
+        const fontSize = Math.max(5.0, cellH * 1.18);
+        roseCtx.font = `700 ${fontSize.toFixed(1)}px "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace`;
+        roseCtx.textAlign = "center";
+        roseCtx.textBaseline = "middle";
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.life <= 0.01) continue;
+
+          if (dissolveElapsed > p.delay) {
+            p.vx += p.ax * dt;
+            p.x += p.vx * dt;
+            p.y += (p.vy + Math.sin(globalT * 3.1 + p.phase) * 26) * dt;
+            p.life -= p.fadeRate * dt;
+          } else {
+            p.x += Math.sin(globalT * 8 + p.phase) * 0.14;
+          }
+
+          if (p.life <= 0.01) continue;
+          const twinkle = p.sparkle ? (0.62 + 0.38 * Math.sin(globalT * 12 + p.phase)) : 1;
+          const alpha = Math.max(0, Math.min(1, p.life * twinkle));
+          // Колір частинок миттєво оновлюється, навіть якщо перемкнути тему під час розчинення
+          const [r, g, b] = rosePalette(p.lum, p.spec, p.isCore);
+          roseCtx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+          roseCtx.fillText(p.ch, p.x, p.y);
+        }
+      }
+
+      function drawTapSparks(dt) {
+        if (tapSparks.length === 0) return;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = tapSparks.length - 1; i >= 0; i--) {
+          const s = tapSparks[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vx *= 0.95;
+          s.vy += 18 * dt;
+          s.life -= s.decay * dt;
+          if (s.life <= 0) {
+            tapSparks.splice(i, 1);
+            continue;
+          }
+          ctx.font = `700 ${s.size.toFixed(1)}px "SF Mono", ui-monospace, monospace`;
+          ctx.fillStyle = `rgba(${s.r},${s.g},${s.b},${s.life.toFixed(2)})`;
+          ctx.fillText(s.ch, s.x, s.y);
+        }
+        ctx.restore();
+      }
+
+      function compositeWithVelvetGlow() {
+        glowMidCtx.clearRect(0, 0, glowMid.width, glowMid.height);
+        glowMidCtx.drawImage(roseCanvas, 0, 0, glowMid.width, glowMid.height);
+
+        glowWideCtx.clearRect(0, 0, glowWide.width, glowWide.height);
+        glowWideCtx.drawImage(glowMid, 0, 0, glowWide.width, glowWide.height);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(glowWide, 0, 0, W, H);
+        ctx.globalAlpha = 0.50;
+        ctx.drawImage(glowMid, 0, 0, W, H);
+        ctx.restore();
+
+        ctx.drawImage(roseCanvas, 0, 0, W, H);
+      }
+
+      // ================================================================
+      // 9. ГОЛОВНИЙ ЦИКЛ (60 FPS)
+      // ================================================================
+      let startTime = performance.now();
+      let lastTime = startTime;
+      let prevCycleIndex = -1;
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const elapsed = (now - startTime) / 1000;
+        const cycleIndex = Math.floor(elapsed / CONFIG.cycleDuration);
+        const cycleT = elapsed % CONFIG.cycleDuration;
+
+        if (cycleIndex !== prevCycleIndex) {
+          prevCycleIndex = cycleIndex;
+          dissolvedCaptured = false;
+          bloomHapticDone = false;
+          particles = [];
+        }
+
+        // Комбінуємо нахил від гіроскопа (телефон) та пальця/миші
+        const targetX = gyroActive ? gyroTiltX + ptrTiltX * 0.45 : ptrTiltX;
+        const targetY = gyroActive ? gyroTiltY + ptrTiltY * 0.45 : ptrTiltY;
+        smoothTiltX += (targetX - smoothTiltX) * Math.min(1, dt * 5.5);
+        smoothTiltY += (targetY - smoothTiltY) * Math.min(1, dt * 5.5);
+
+        updateTitle(elapsed);
+        updateSecretPhrase(cycleT);
+
+        ctx.clearRect(0, 0, W, H);
+        drawBokeh(dt, elapsed);
+
+        if (cycleT < CONFIG.dissolveStart) {
+          const introFade = renderRose(cycleT, elapsed);
+          if (introFade > 0.005) {
+            drawRoseFromBuffer(introFade);
+            compositeWithVelvetGlow();
+          }
+        } else if (cycleT < CONFIG.dissolveEnd) {
+          if (!dissolvedCaptured) {
+            renderRose(CONFIG.dissolveStart - 0.01, elapsed);
+            captureRoseParticles();
+            dissolvedCaptured = true;
+          }
+          drawDissolveParticles(dt, cycleT - CONFIG.dissolveStart, elapsed);
+          compositeWithVelvetGlow();
+        }
+
+        drawTapSparks(dt);
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
